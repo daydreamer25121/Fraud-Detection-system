@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Security Dashboard</title>
+    
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card-border: rgba(255,255,255,0.7);
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --primary: #4f46e5;
+            --secondary: #db2777;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #e11d48;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e0e7ff 0%, #fae8ff 100%);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            margin: 0; padding: 40px; min-height: 100vh;
+        }
+
+        /* Ambient Blobs */
+        .blob { position: fixed; filter: blur(100px); border-radius: 50%; opacity: 0.3; z-index: -1; animation: float 15s infinite; }
+        .blob-1 { background: var(--secondary); width: 600px; height: 600px; top: -200px; left: -200px; }
+        .blob-2 { background: var(--primary); width: 500px; height: 500px; bottom: 0; right: -100px; animation-delay: -7s;}
+        
+        @keyframes float { 0% { transform: translate(0, 0); } 50% { transform: translate(50px, 30px); } 100% { transform: translate(0, 0); } }
+
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; position: relative; z-index: 10;}
+        h1 { margin: 0; font-size: 2.8rem; font-weight: 800; background: linear-gradient(135deg, #4f46e5, #db2777); -webkit-background-clip: text; color: transparent; letter-spacing:-1px;}
+        .subtitle { color: var(--text-muted); font-size: 1.15rem; font-weight: 400; margin-top:5px; }
+
+        .back-btn { background: rgba(255,255,255,0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.9); padding: 12px 24px; border-radius: 12px; color: var(--primary); font-weight: 700; text-decoration: none; box-shadow: 0 10px 20px rgba(79,70,229,0.1); transition: 0.3s; }
+        .back-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 25px rgba(79,70,229,0.2); }
+
+        .grid-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 20px; position: relative; z-index: 10;}
+        
+        .card { background: rgba(255,255,255,0.65); backdrop-filter: blur(24px); border: 1px solid rgba(255,255,255,0.9); border-radius: 20px; padding: 24px; box-shadow: 0 15px 35px -5px rgba(0,0,0,0.05); transition: 0.3s; overflow: hidden;}
+        .card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px -5px rgba(0,0,0,0.08); }
+        
+        .kpi-title { font-size: 0.9rem; color: #1e293b; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity:0.8;}
+        .kpi-value { font-size: 2.8rem; font-weight: 800; margin-top: 10px; color: var(--primary); display:flex; align-items:baseline; gap:10px;}
+        .kpi-sub { font-size: 1.1rem; color: var(--text-muted); font-weight: 600; }
+
+        .grid-charts { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .chart-container { height: 300px; position: relative; width: 100%; margin-top: 15px;}
+
+        h2 { margin-top: 0; font-size: 1.4rem; font-weight: 700; border-bottom: 1px solid rgba(0,0,0,0.05); padding-bottom: 15px; margin-bottom: 20px; color: #0f172a; }
+
+        /* Threat Intelligence Leaderboard */
+        .leaderboard { list-style: none; padding: 0; margin: 0; }
+        .leaderboard li { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px dashed rgba(0,0,0,0.1); }
+        .leaderboard li:last-child { border-bottom: none; }
+        .user-id { font-weight: 700; color: #334155; font-size: 1.1rem;}
+        .attack-count { font-weight: 800; color: white; background: linear-gradient(135deg, #f43f5e, #be123c); padding: 4px 12px; border-radius: 8px; font-size: 0.9rem; box-shadow: 0 4px 10px rgba(225,29,72,0.3);}
+
+        /* DataTables Custom UI */
+        .dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_info { color: var(--text-muted) !important; margin-bottom: 15px; font-family: 'Outfit'; font-weight:500;}
+        table.dataTable { border-collapse: collapse; width: 100%; font-family: 'Outfit'; }
+        table.dataTable thead th { border-bottom: 2px solid rgba(0,0,0,0.05); color: #334155; font-weight: 800; padding: 15px 10px; text-transform: uppercase; font-size: 0.85rem; letter-spacing:1px;}
+        table.dataTable tbody tr { background-color: transparent !important; transition:0.2s;}
+        table.dataTable tbody tr:hover { background-color: rgba(255,255,255,0.5) !important; }
+        table.dataTable tbody td { padding: 18px 10px; color: var(--text-main); border-bottom: 1px solid rgba(0,0,0,0.03); font-weight:500;}
+        .dataTables_wrapper .dataTables_filter input { border: 1px solid rgba(0,0,0,0.1); padding: 8px 16px; border-radius: 10px; margin-left: 10px; background: rgba(255,255,255,0.5); font-family: 'Outfit';}
+
+        .badge-danger { color: white; background: linear-gradient(135deg, #f43f5e, #be123c); padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; box-shadow: 0 4px 10px rgba(225,29,72,0.25); display:inline-block; margin:2px;}
+        .badge-warning { color: white; background: linear-gradient(135deg, #f59e0b, #d97706); padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; box-shadow: 0 4px 10px rgba(245,158,11,0.25); display:inline-block; margin:2px;}
+
+        /* TABS */
+        .tabs { display: flex; gap: 15px; margin-bottom: 20px; }
+        .tab-btn { background: rgba(255,255,255,0.5); color: var(--text-muted); border: 1px solid rgba(255,255,255,0.9); padding: 12px 24px; border-radius: 12px; cursor: pointer; font-family: inherit; font-size: 1rem; font-weight: 700; transition: 0.3s; }
+        .tab-btn:hover { background: rgba(255,255,255,0.8); transform: translateY(-2px); }
+        .tab-btn.active { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; border-color: transparent; box-shadow: 0 8px 15px rgba(219,39,119,0.3);}
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease-in-out;}
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="header">
+        <div>
+            <h1>Global Shield AI</h1>
+            <div class="subtitle">Next-Generation Neural Threat Dashboard</div>
+        </div>
+        <a href="/" class="back-btn">Upload New Matrix</a>
+    </div>
+
+    <!-- 6 KPI CARDS -->
+    <div class="grid-kpi">
+        <div class="card">
+            <div class="kpi-title">Total Processed Vol</div>
+            <div class="kpi-value">{{ kpis['total'] }}</div>
+        </div>
+        <div class="card">
+            <div class="kpi-title">Secured Assets</div>
+            <div class="kpi-value" style="color: var(--success)">{{ kpis['safe'] }}</div>
+        </div>
+        <div class="card">
+            <div class="kpi-title">Mean Safe Value</div>
+            <div class="kpi-value" style="color: var(--success)">{{ kpis['safe_avg'] }}</div>
+        </div>
+        <div class="card">
+            <div class="kpi-title">Anomalies Caught</div>
+            <div class="kpi-value" style="color: var(--warning)">{{ kpis['flagged'] }} <span class="kpi-sub">({{ kpis['flagged_pct'] }}%)</span></div>
+        </div>
+        <div class="card">
+            <div class="kpi-title">Critical Breaches</div>
+            <div class="kpi-value" style="color: var(--danger)">{{ kpis['fraud'] }} <span class="kpi-sub">({{ kpis['fraud_pct'] }}%)</span></div>
+        </div>
+        <div class="card">
+            <div class="kpi-title">Mean Breach Value</div>
+            <div class="kpi-value" style="color: var(--danger)">{{ kpis['fraud_avg'] }}</div>
+        </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="grid-charts">
+        <div class="card">
+            <h2>Hourly Threat Volume (Stacked)</h2>
+            <div class="chart-container">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </div>
+        <div class="card">
+            <h2>System Rule Triggers</h2>
+            <div class="chart-container">
+                <canvas id="rulesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-charts">
+        <div class="card">
+            <h2>Top 5 High-Risk Geographies</h2>
+            <div class="chart-container">
+                <canvas id="locationChart"></canvas>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Most Targeted Accounts</h2>
+            <ul class="leaderboard">
+                {% for tu in targeted_users %}
+                <li>
+                    <span class="user-id">USR-{{ tu.user }}</span>
+                    <span class="attack-count">{{ tu.count }} Attacks</span>
+                </li>
+                {% endfor %}
+                {% if not targeted_users %}
+                <li><span class="user-id">No attacks detected</span></li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- TABLES -->
+    <div class="card" style="margin-bottom: 40px;">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="openTab('fraud-tab', this)">🚨 Critical Breaches</button>
+            <button class="tab-btn" onclick="openTab('flagged-tab', this)">⚠️ High-Risk Anomalies</button>
+        </div>
+        
+        <div id="fraud-tab" class="tab-content active">
+            <table id="fraudTable" class="display" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Access ID</th>
+                        <th>User Account</th>
+                        <th>Fiscal Value</th>
+                        <th>AI Rules Tripped</th>
+                    </tr>
+                </thead>
+                <tbody id="fraudTBody"></tbody>
+            </table>
+        </div>
+
+        <div id="flagged-tab" class="tab-content">
+            <table id="flaggedTable" class="display" style="width:100%">
+                <thead>
+                    <tr>
+                        <th>Access ID</th>
+                        <th>User Account</th>
+                        <th>Fiscal Value</th>
+                        <th>Warning Hooks</th>
+                    </tr>
+                </thead>
+                <tbody id="flaggedTBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const fraudData = {{ fraud_table | safe }};
+        const flaggedData = {{ flagged_table | safe }};
+        const timelineData = {{ timeline_data | safe }};
+        const locationData = {{ location_data | safe }};
+        const rulesData = {{ rules_data | safe }};
+
+        function populateTable(tbodyId, data, isFraud) {
+            const tbody = document.getElementById(tbodyId);
+            const badgeClass = isFraud ? 'badge-danger' : 'badge-warning';
+            let html = "";
+            
+            data.forEach(row => {
+                let flagsHtml = "";
+                if(row.flags) {
+                    let parts = row.flags.split(",");
+                    parts.forEach(p => {
+                        flagsHtml += `<span class="${badgeClass}">${p.trim()}</span>`;
+                    });
+                }
+                html += `<tr>
+                    <td><b style="color:#64748b">${row.txn}</b></td>
+                    <td style="color:var(--primary); font-weight:700">USR-${row.user}</td>
+                    <td style="font-weight:800; color:#1e293b">₹${row.amt}</td>
+                    <td>${flagsHtml}</td>
+                </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        populateTable('fraudTBody', fraudData, true);
+        populateTable('flaggedTBody', flaggedData, false);
+
+        $(document).ready(function() {
+            $('#fraudTable').DataTable({ pageLength: 5, language: { search: "Filter Matrix:" } });
+            $('#flaggedTable').DataTable({ pageLength: 5, language: { search: "Filter Matrix:" } });
+        });
+
+        function openTab(tabName, btn) {
+            let i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) { tabcontent[i].style.display = "none"; }
+            
+            tablinks = document.getElementsByClassName("tab-btn");
+            for (i = 0; i < tablinks.length; i++) { tablinks[i].className = tablinks[i].className.replace(" active", ""); }
+            
+            document.getElementById(tabName).style.display = "block";
+            btn.className += " active";
+        }
+
+        // Global Chart Defaults
+        Chart.defaults.color = '#64748b';
+        Chart.defaults.font.family = '"Outfit", sans-serif';
+        Chart.defaults.font.weight = '600';
+
+        // 1. Stacked Timeline Bar Chart
+        new Chart(document.getElementById('timelineChart'), {
+            type: 'bar',
+            data: {
+                labels: timelineData.labels,
+                datasets: [
+                    { label: 'Safe', data: timelineData.safe, backgroundColor: '#10b981', borderRadius:4 },
+                    { label: 'Flagged', data: timelineData.flagged, backgroundColor: '#f59e0b', borderRadius:4 },
+                    { label: 'Fraud', data: timelineData.fraud, backgroundColor: '#e11d48', borderRadius:4 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, grid: {display: false} }, y: { stacked: true, border: {dash: [5, 5]} } } }
+        });
+
+        // 2. Horizontal Bar Risky Locations
+        new Chart(document.getElementById('locationChart'), {
+            type: 'bar',
+            data: {
+                labels: locationData.labels,
+                datasets: [{
+                    label: 'Target Volume',
+                    data: locationData.data,
+                    backgroundColor: 'rgba(219, 39, 119, 0.8)',
+                    borderRadius: 8
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', scales: {x: {grid: {display: false}}, y: {grid: {display: false}}} }
+        });
+
+        // 3. System Rules Chart
+        new Chart(document.getElementById('rulesChart'), {
+            type: 'bar',
+            data: {
+                labels: rulesData.labels,
+                datasets: [{
+                    label: 'Rule Triggers',
+                    data: rulesData.data,
+                    backgroundColor: 'rgba(79, 70, 229, 0.8)',
+                    borderRadius: 8
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: {x: {grid: {display: false}}, y: {grid: {display: false}}} }
+        });
+    </script>
+</body>
+</html>

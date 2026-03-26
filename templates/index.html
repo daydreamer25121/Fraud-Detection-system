@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Shield AI - Upload</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: linear-gradient(135deg, #e0e7ff 0%, #fae8ff 100%);
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+        /* Animated Background Elements */
+        .blob {
+            position: absolute;
+            background: linear-gradient(135deg, #ec4899, #8b5cf6);
+            filter: blur(80px);
+            border-radius: 50%;
+            opacity: 0.6;
+            z-index: -1;
+            animation: float 10s ease-in-out infinite;
+        }
+        .blob-1 { width: 400px; height: 400px; top: -100px; left: -100px; }
+        .blob-2 { width: 300px; height: 300px; bottom: -50px; right: -50px; background: linear-gradient(135deg, #3b82f6, #06b6d4); animation-delay: -5s; }
+        
+        @keyframes float {
+            0% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-20px) scale(1.05); }
+            100% { transform: translateY(0px) scale(1); }
+        }
+
+        .upload-container {
+            background: rgba(255, 255, 255, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 50px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.15);
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+        }
+        
+        h1 { margin-top: 0; font-size: 2.2rem; font-weight: 800; 
+             background: linear-gradient(135deg, #4f46e5, #db2777); 
+             -webkit-background-clip: text; color: transparent; margin-bottom: 5px; letter-spacing: -1px;}
+             
+        p { color: #475569; margin-bottom: 40px; font-size: 1.05rem; }
+        
+        .upload-btn-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+        
+        .btn {
+            border: 2px dashed rgba(79, 70, 229, 0.3);
+            color: #4f46e5;
+            background-color: rgba(255, 255, 255, 0.5);
+            padding: 40px 60px;
+            border-radius: 20px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .btn:hover { border-color: #8b5cf6; color: #8b5cf6; background-color: rgba(139, 92, 246, 0.05); transform: scale(1.02); }
+        .upload-btn-wrapper input[type=file] {
+            font-size: 100px; position: absolute; left: 0; top: 0; opacity: 0; cursor: pointer; height: 100%;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(135deg, #6366f1, #d946ef);
+            color: white; border: none; padding: 18px 30px; font-size: 1.1rem;
+            font-weight: 700; border-radius: 16px; cursor: pointer; width: 100%;
+            transition: all 0.3s;
+            box-shadow: 0 10px 20px rgba(217, 70, 239, 0.25);
+        }
+        .submit-btn:hover { transform: translateY(-3px); box-shadow: 0 15px 25px rgba(217, 70, 239, 0.4); }
+        #file-name { margin-top: -10px; margin-bottom: 20px; font-weight: 700; color: #8b5cf6; font-size: 0.95rem; }
+    </style>
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    
+    <div class="upload-container">
+        <h1>Global Shield AI</h1>
+        <p>Drop your secure `.csv` dataset to launch the anomaly detection matrix.</p>
+        
+        <form action="/analyze" method="POST" enctype="multipart/form-data">
+            <div class="upload-btn-wrapper">
+                <div class="btn" id="upload-box">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    Browse or Drag CSV
+                </div>
+                <input type="file" name="datafile" accept=".csv" required onchange="document.getElementById('file-name').innerText = 'Selected: ' + this.files[0].name; document.getElementById('upload-box').style.borderColor = '#8b5cf6'; document.getElementById('upload-box').style.background = 'rgba(139, 92, 246, 0.05)';">
+            </div>
+            <div id="file-name"></div>
+            <button type="submit" class="submit-btn" onclick="this.innerHTML='Initializing Quantum AI...';">Analyze Matrix</button>
+        </form>
+    </div>
+</body>
+</html>
